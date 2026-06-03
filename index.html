@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vouchers Attrition Resolution - Executive Summary</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #1a1a1a;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 950px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #f9f7f4 0%, #fff9f5 100%);
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+
+        .header {
+            border-bottom: 3px solid #1a4d7a;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0d2d47;
+            margin-bottom: 4px;
+            letter-spacing: -0.8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .opportunity {
+            background: #fff;
+            border-left: 5px solid #2ebc8c;
+            padding: 16px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .opportunity h3 {
+            font-size: 12px;
+            color: #0f6d4f;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .opportunity p {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .approach {
+            background: #f0f5f9;
+            border-left: 5px solid #1a4d7a;
+            padding: 16px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            font-size: 13px;
+        }
+
+        .approach h3 {
+            font-size: 12px;
+            color: #0d2d47;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .approach p {
+            color: #0d2d47;
+            line-height: 1.6;
+        }
+
+        .phases-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0d2d47;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            margin-top: 24px;
+        }
+
+        .phases {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .phase-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid;
+            border-radius: 6px;
+            padding: 14px;
+            font-size: 11px;
+            cursor: pointer;
+            perspective: 1000px;
+            height: 140px;
+            position: relative;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .phase-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .phase-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .phase-card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .phase-card-front,
+        .phase-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 4px;
+        }
+
+        .phase-card-front {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .phase-card-back {
+            background: #f0f8f4;
+            border: 1px solid #2ebc8c;
+            padding: 12px;
+            transform: rotateY(180deg);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phase-card.p1 { border-left-color: #2ebc8c; }
+        .phase-card.p2 { border-left-color: #7c5ab8; }
+        .phase-card.p3 { border-left-color: #d89238; }
+
+        .phase-card.critical {
+            border-left-color: #d84a2c;
+        }
+
+        .phase-priority {
+            font-weight: 700;
+            color: #0d2d47;
+            margin-bottom: 6px;
+            font-size: 10px;
+        }
+
+        .phase-priority.critical {
+            color: #d84a2c;
+        }
+
+        .phase-action-num {
+            font-weight: 700;
+            color: #0d2d47;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .phase-owner {
+            color: #666;
+            font-size: 10px;
+            margin-bottom: 4px;
+        }
+
+        .phase-timing {
+            color: #999;
+            font-size: 10px;
+            font-style: italic;
+            margin-top: 6px;
+        }
+
+        .phase-click-hint {
+            font-size: 9px;
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            margin-top: auto;
+        }
+
+        .phase-back-title {
+            font-weight: 700;
+            color: #0f6d4f;
+            margin-bottom: 6px;
+            font-size: 10px;
+        }
+
+        .phase-back-content {
+            font-size: 9px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .phase-back-content strong {
+            display: block;
+            margin-top: 5px;
+            margin-bottom: 3px;
+            color: #0f6d4f;
+            font-size: 9px;
+        }
+
+        .phase-back-content ul {
+            margin-left: 12px;
+            margin-top: 3px;
+            list-style: disc;
+        }
+
+        .phase-back-content li {
+            margin-bottom: 2px;
+            font-size: 9px;
+        }
+
+        .highlight-box {
+            background: #fffaed;
+            border-left: 4px solid #d89238;
+            padding: 14px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .highlight-box strong {
+            color: #b86c1e;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .setup {
+            background: #f5faf8;
+            border-left: 4px solid #2ebc8c;
+            padding: 14px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .setup h3 {
+            font-size: 12px;
+            color: #0f6d4f;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .setup ul {
+            list-style: none;
+            font-size: 11px;
+            color: #333;
+        }
+
+        .setup li {
+            margin-bottom: 6px;
+            line-height: 1.4;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .setup li:before {
+            content: "✓";
+            color: #2ebc8c;
+            font-weight: 700;
+            position: absolute;
+            left: 0;
+        }
+
+        .footer {
+            border-top: 1px solid #ddd;
+            padding-top: 12px;
+            font-size: 10px;
+            color: #999;
+            text-align: center;
+        }
+
+        /* STATUS BADGE */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            border: 1px solid transparent;
+            transition: opacity 0.15s ease;
+            margin-top: 6px;
+        }
+        .status-badge:hover { opacity: 0.8; }
+        .status-badge.not-started  { background: #f0f0f0; color: #777; border-color: #ddd; }
+        .status-badge.on-hold      { background: #fff3cd; color: #856404; border-color: #ffc107; }
+        .status-badge.in-progress  { background: #d0eaff; color: #0550ae; border-color: #4a90d9; }
+        .status-badge.completed    { background: #d4f4e7; color: #0f6d4f; border-color: #2ebc8c; }
+
+        /* STATUS DROPDOWN */
+        .status-dropdown {
+            position: absolute;
+            bottom: 38px;
+            left: 14px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            z-index: 100;
+            overflow: hidden;
+            display: none;
+        }
+        .status-dropdown.open { display: block; }
+        .status-option {
+            padding: 7px 14px;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.1s;
+        }
+        .status-option:hover { background: #f5f5f5; }
+        .status-option[data-val="not-started"]  { color: #777; }
+        .status-option[data-val="on-hold"]      { color: #856404; }
+        .status-option[data-val="in-progress"]  { color: #0550ae; }
+        .status-option[data-val="completed"]    { color: #0f6d4f; }
+
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+            .page {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: 100%;
+                padding: 0;
+                margin: 0;
+                background: #fff;
+            }
+            .phase-card-inner.flipped {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>Attrition Resolution</h1>
+            <p>Gemini Vouchers Department</p>
+            <p class="subtitle">3-Phase Onboarding Model | Data-Driven Approach</p>
+        </div>
+
+        <!-- OPPORTUNITY -->
+        <div class="opportunity">
+            <h3>Opportunity</h3>
+            <p>Early stabilization (first 6 months) is where we can make the highest impact. Data shows that people who successfully complete their first 12 weeks become highly stable, long-term contributors. By enhancing our selection clarity, onboarding experience, and early coaching support, we can strengthen retention and accelerate team productivity.</p>
+        </div>
+
+        <!-- APPROACH -->
+        <div class="approach">
+            <h3>Approach</h3>
+            <p><strong>3-Phase Excellence Framework:</strong> Strengthen Selection Clarity + Optimize First Impression (Actions #1-4) → Intensive Early Coaching & Support (Actions #7-8) → Continuous Improvement & Alignment (Actions #5-6). Systematically applied to every new hire.</p>
+        </div>
+
+        <!-- PHASE 1 -->
+        <div class="phases-title">Phase 1: Strengthen Selection Clarity + Optimize First Impression</div>
+        <div class="phases">
+            <div class="phase-card p1">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#1: Enhanced Interview Process</div>
+                            <div class="phase-owner">Owner: George Gomez</div>
+                        </div>
+                        <div class="phase-timing">Pre-Hire to Day 1</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Enhanced Interview Process</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            George participates in every interview to articulate role expectations and nuances.
+                            <strong>Why:</strong>
+                            Clear expectations prevent misalignment on day 1.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phase-card p1">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#2: Welcome to Team Chat</div>
+                            <div class="phase-owner">Owner: George Gomez</div>
+                        </div>
+                        <div class="phase-timing">Day of Selection</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Welcome to Team Chat</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Team introduces themselves on chat before day 1. Buddy assigned.
+                            <strong>Why:</strong>
+                            Early connection reduces anxiety, builds belonging.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phase-card p1 critical">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority critical">● CRITICAL</div>
+                            <div class="phase-action-num">#3: Welcome Kit Day 1</div>
+                            <div class="phase-owner">Owner: George / Operations</div>
+                        </div>
+                        <div class="phase-timing">Day 1 onwards</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Welcome Kit Day 1</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Kit ready at desk on day 1: handbook, setup guide, directory, parking info, contacts.
+                            <strong>Why:</strong>
+                            Organized day 1 signals professionalism and care.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phase-card p1">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#4: HR Pre-Start Communication</div>
+                            <div class="phase-owner">Owner: HR Department</div>
+                        </div>
+                        <div class="phase-timing">7-day sequence</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">HR Pre-Start Communication</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            HR maintains consistent contact: Day 1 (offer), Days 2-3 (paperwork), Days 4-5 (team intro), Days 6-7 (final prep).
+                            <strong>Why:</strong>
+                            Regular contact reduces uncertainty, builds anticipation.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 2 -->
+        <div class="phases-title">Phase 2: Intensive Coaching & Early Support</div>
+        <div class="phases">
+            <div class="phase-card p2">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#7: Weekly Gemba Walks</div>
+                            <div class="phase-owner">Owner: George / L&D</div>
+                        </div>
+                        <div class="phase-timing">Weeks 1-8 observation</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Weekly Gemba Walks</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Observe new hire in real environment weekly. Provide supportive feedback, remove obstacles.
+                            <strong>Why:</strong>
+                            Early detection (week 2) allows immediate support.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phase-card p2">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#8: Weekly 1:1 Coaching</div>
+                            <div class="phase-owner">Owner: George / L&D</div>
+                        </div>
+                        <div class="phase-timing">Weeks 1-12</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Weekly 1:1 Coaching</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Structured weekly 1:1. Weeks 1-2: clarity, Weeks 3-4: mastery, Weeks 5-8: complexity, Weeks 9-12: independence.
+                            <strong>Why:</strong>
+                            Continuous support ensures smooth progression.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHASE 3 -->
+        <div class="phases-title">Phase 3: Continuous Excellence & Improvement</div>
+        <div class="phases">
+            <div class="phase-card p3">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#5: Align TA Processes</div>
+                            <div class="phase-owner">Owner: TA + Kalee</div>
+                        </div>
+                        <div class="phase-timing">Weeks 1-8 first cycle</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Align TA Processes</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Compare TA assessment tools with Gemini process. Create unified rubric: Empathy, Customer Service, Engagement, Problem-solving, Resilience.
+                            <strong>Why:</strong>
+                            Better TA alignment = fewer early exits.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="phase-card p3">
+                <div class="phase-card-inner">
+                    <div class="phase-card-front">
+                        <div>
+                            <div class="phase-priority">● HIGH</div>
+                            <div class="phase-action-num">#6: Exit Interview Analytics</div>
+                            <div class="phase-owner">Owner: HR Department</div>
+                        </div>
+                        <div class="phase-timing">Ongoing, monthly</div>
+                        <div class="phase-click-hint">Click to learn more →</div>
+                    </div>
+                    <div class="phase-card-back">
+                        <div class="phase-back-title">Exit Interview Analytics</div>
+                        <div class="phase-back-content">
+                            <strong>What:</strong>
+                            Conduct exit interviews for all departures. Identify patterns monthly. Share insights quarterly.
+                            <strong>Why:</strong>
+                            Each departure teaches us how to improve hiring & coaching.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GEORGE HIGHLIGHT -->
+        <div class="highlight-box">
+            <strong>🔑 Leadership Footprint:</strong>
+            George's direct participation in interview reframing (#1), weekly gemba walks (#7), and weekly 1:1 coaching (#8) creates visibility with Gemini leadership while ensuring new hires succeed and stay.
+        </div>
+
+        <!-- SETUP -->
+        <div class="setup">
+            <h3>Pre-Implementation Setup (Create These 8 Things)</h3>
+            <ul>
+                <li>Interview pitch template (5-10 min, role clarity)</li>
+                <li>Team chat welcome template &amp; buddy assignment process</li>
+                <li>Welcome kit checklist &amp; Operations owner assigned</li>
+                <li>HR 7-day pre-start communication schedule</li>
+                <li>Exit interview template &amp; tracking database</li>
+                <li>Gemba walk observation checklist</li>
+                <li>Weekly 1:1 template &amp; progress tracker</li>
+                <li>Initial assessment rubric (competencies: empathy, customer service, engagement, problem-solving, resilience)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL  = 'https://cjztsqlddutkwmdvgayl.supabase.co';
+        const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNqenRzcWxkZHV0a3dtZHZnYXlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2ODc0MjcsImV4cCI6MjA4OTI2MzQyN30.8Ze2PdN-eUOggWEP1Oks_3dPlmrff4bkpzviBDMRURs';
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const STATUS_LABELS = {
+            'not-started': '⬜ Not Started',
+            'on-hold':     '⏸ On Hold',
+            'in-progress': '🔄 In Progress',
+            'completed':   '✅ Completed'
+        };
+
+        async function saveStatus(phaseIdx, status) {
+            await db
+                .from('attrition_phase_statuses')
+                .update({ status })
+                .eq('phase_idx', phaseIdx);
+        }
+
+        async function init() {
+            const { data: rows } = await db
+                .from('attrition_phase_statuses')
+                .select('phase_idx, status')
+                .order('phase_idx');
+
+            const statusMap = {};
+            (rows || []).forEach(r => { statusMap[r.phase_idx] = r.status; });
+
+            document.querySelectorAll('.phase-card').forEach((card, idx) => {
+                const front = card.querySelector('.phase-card-front');
+                const currentStatus = statusMap[idx] || 'not-started';
+
+                const badge = document.createElement('span');
+                badge.className = 'status-badge ' + currentStatus;
+                badge.textContent = STATUS_LABELS[currentStatus];
+
+                const dropdown = document.createElement('div');
+                dropdown.className = 'status-dropdown';
+
+                Object.entries(STATUS_LABELS).forEach(([val, label]) => {
+                    const opt = document.createElement('div');
+                    opt.className = 'status-option';
+                    opt.dataset.val = val;
+                    opt.textContent = label;
+                    dropdown.appendChild(opt);
+                });
+
+                front.appendChild(badge);
+                card.appendChild(dropdown);
+
+                badge.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    document.querySelectorAll('.status-dropdown').forEach(d => {
+                        if (d !== dropdown) d.classList.remove('open');
+                    });
+                    dropdown.classList.toggle('open');
+                });
+
+                dropdown.addEventListener('click', async function(e) {
+                    e.stopPropagation();
+                    const val = e.target.dataset.val;
+                    if (!val) return;
+                    badge.className = 'status-badge ' + val;
+                    badge.textContent = STATUS_LABELS[val];
+                    dropdown.classList.remove('open');
+                    await saveStatus(idx, val);
+                });
+            });
+
+            document.querySelectorAll('.phase-card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (e.target.closest('.status-dropdown') || e.target.closest('.status-badge')) return;
+                    this.querySelector('.phase-card-inner').classList.toggle('flipped');
+                });
+            });
+
+            document.addEventListener('click', function() {
+                document.querySelectorAll('.status-dropdown').forEach(d => d.classList.remove('open'));
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
